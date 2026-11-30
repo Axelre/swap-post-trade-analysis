@@ -1,0 +1,26 @@
+version: 2
+
+models:
+  - name: stg_rates_trades
+    description: >
+      En rad per rapport från DTCC. Rådatan med valda kolumner,
+      tydliga namn och rätt datatyper. Inga beräkningar.
+    columns:
+      - name: report_id
+        description: "Rapportens unika id (dissemination identifier)."
+        data_tests:
+          - not_null
+          - unique
+
+      - name: report_date
+        description: "Dagen rapporten publicerades, från filnamnet."
+        data_tests:
+          - not_null
+
+      - name: action_type
+        description: "Typ av rapport: ny affär, ändring, rättelse, felrapport, avslut eller återupplivning."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['NEWT', 'MODI', 'CORR', 'EROR', 'TERM', 'REVI']

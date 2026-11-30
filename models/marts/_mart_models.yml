@@ -1,0 +1,42 @@
+version: 2
+
+models:
+  - name: mart_trade_lifecycle
+    description: >
+      En rad per affär i int_trades, med antalet följdhändelser
+      under affärens första 30 dagar. Affärer utan händelser har 0.
+    columns:
+      - name: trade_id
+        description: "Affärens id."
+        data_tests:
+          - not_null
+          - unique
+
+      - name: events_30d
+        description: "Antal följdhändelser under de första 30 dagarna."
+        data_tests:
+          - not_null
+
+      - name: was_corrected_30d
+        description: "Sant om affären rättats minst en gång under de första 30 dagarna."
+        data_tests:
+          - not_null
+
+  - name: mart_lifecycle_by_segment
+    description: >
+      En rad per grupp: produkttyp x clearing x handelsplats.
+      Både antal, som kan summeras, och andelar, för att läsa direkt.
+    columns:
+      - name: product_type
+        data_tests:
+          - not_null
+      - name: clearing_group
+        data_tests:
+          - not_null
+      - name: venue_group
+        data_tests:
+          - not_null
+      - name: trades
+        description: "Antal affärer i gruppen."
+        data_tests:
+          - not_null

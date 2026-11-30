@@ -1,0 +1,73 @@
+version: 2
+
+models:
+  - name: int_trades
+    description: >
+      En rad per ny affär (NEWT + TRAD) rapporterad 31 juli - 30 september 2026,
+      med produkttyp, clearing- och handelsplatsgrupp samt löptid.
+    columns:
+      - name: trade_id
+        description: "Affärens id. Följdhändelser pekar på det."
+        data_tests:
+          - not_null
+          - unique
+
+      - name: trade_report_date
+        description: "Dagen affären rapporterades. Start för 30-dagarsfönstret."
+        data_tests:
+          - not_null
+
+      - name: product_type
+        description: "Produkttyp, grupperad från produktnamnet."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['OIS', 'Fixed-Float', 'Inflation', 'Basis', 'Swaption', 'FRA', 'Other']
+
+      - name: clearing_group
+        description: "Clearad, ocleat eller okänd."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Cleared', 'Uncleared', 'Unknown']
+
+      - name: venue_group
+        description: "På handelsplats, utanför handelsplats eller okänd."
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['On-venue', 'Off-venue', 'Unknown']
+
+  - name: int_trade_events
+    description: >
+      En rad per följdhändelse som gäller en affär i int_trades,
+      med antal dagar efter affären.
+    columns:
+      - name: event_id
+        description: "Händelsens eget id."
+        data_tests:
+          - not_null
+          - unique
+
+      - name: trade_id
+        description: "Id för affären händelsen gäller."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('int_trades')
+                field: trade_id
+
+      - name: event_category
+        description: "Typ av händelse, med läsbart namn."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Modification', 'Correction', 'Error', 'Termination', 'Revival']
+
+      - name: days_after_trade
+        description: "Antal dagar från affärens rapportdatum till händelsens."
+        data_tests:
+          - not_null

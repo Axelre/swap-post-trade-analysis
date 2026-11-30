@@ -1,0 +1,10 @@
+version: 2
+
+sources:
+  - name: raw
+    description: "Rådata från DTCC:s offentliga rapporter över ränteswappar (CFTC Cumulative Reports, Rates), laddad med ingestion/prepare.py."
+    database: swap-post-trade-analysis
+    schema: raw
+    tables:
+      - name: rates_trades
+        description: "En rad per rapport: ny affär, ändring, rättelse, avslut eller felrapport. Alla kolumner är text. Period 31 juli - 31 oktober 2026."
