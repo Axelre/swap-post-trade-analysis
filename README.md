@@ -5,6 +5,10 @@ Stack: BigQuery, dbt, Data Studio
 
 ## Summary
 
+OSTTRA's value proposition is to take cost and risk out of what happens to a trade after execution: confirmation, reconciliation, margin and optimisation. The value of those services should therefore be greatest where post-trade work actually arises. That raises the question this analysis sets out to answer:
+
+> Which interest rate swap trades keep generating post-trade work after execution, and where in the market does OSTTRA's offering therefore create the most value?
+
 Post-trade work in US interest rate swaps is concentrated in a small share of trades. Off-venue trades make up 19.2% of new trades but generate 69.3% of all follow-up events within 30 days, and they are corrected far more often than on-venue trades (19.8% against 3.1%). The gap holds within the same product and clearing status, so it is not explained by product mix alone. For OSTTRA this points to off-venue and uncleared flow as the segment where confirmation, reconciliation and margin services carry the most value, and where the combined offering is easiest to justify.
 
 ## 1. Objective
