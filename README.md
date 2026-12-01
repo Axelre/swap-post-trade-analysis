@@ -11,7 +11,7 @@ OSTTRA's value proposition is to take cost and risk out of what happens to a tra
 
 Post-trade work in US interest rate swaps is concentrated in a small share of trades. Off-venue trades make up 19.2% of new trades but generate 69.3% of all follow-up events within 30 days, and they are corrected far more often than on-venue trades (19.8% against 3.1%). The gap holds within the same product and clearing status, so it is not explained by product mix alone. For OSTTRA this points to off-venue and uncleared flow as the segment where confirmation, reconciliation and margin services carry the most value, and where the combined offering is easiest to justify.
 
-The recommended next step is to test this against OSTTRA's own client data and, if it holds, to prioritise clients with heavy off-venue and uncleared flow with Connect, Resolve and Margin as one offering. That is where firms spend the most effort fixing trades after execution, so it is where OSTTRA can remove the most cost and risk for clients and grow revenue per client. The same figures could also support OSTTRA's value proposition in sales conversations with prospective clients.
+The recommended next step is to compare OSTTRA's own coverage of off-venue and uncleared flow with the market picture here. OSTTRA's internal data only shows the trades that already run through its services, while the public data covers the whole US market, including firms that are not yet clients. Segments where the share of post-trade work is high but OSTTRA's coverage is low are where Connect, Resolve and Margin have the most room to grow, since that is where firms spend the most effort fixing trades after execution without OSTTRA's help. The same figures could also support OSTTRA's value proposition in sales conversations with prospective clients.
 
 ## 1. Objective
 
@@ -82,7 +82,7 @@ The data is anonymous US market data and does not show which firms or platforms 
 
 ## 7. Next steps
 
-- Compare these market patterns with OSTTRA's client data: which segments already flow through Connect, and how their break rates compare with the market.
+- Compare OSTTRA's coverage by segment with each segment's share of post-trade work in the market (dashboard page 2), to find segments with high workload and low coverage.
 - Extend the window to at least twelve months to test whether the patterns are stable.
 - Add EU and UK trade repository data to test whether the venue effect holds outside the US.
 - Track the off-venue share monthly as an input to market sizing.
