@@ -1,6 +1,6 @@
 # Interest rate swap lifecycle: where the post-trade work is
 
-I built this as a portfolio project for a Junior Data Analyst application at OSTTRA. I wanted to answer one question with public data: which swap trades keep generating work after they are executed, and what does that say about where OSTTRA's services matter most?
+In this data analysis, I wanted to answer one question with public data: which swap trades keep generating work after they are executed, and what does that say about where OSTTRA's services matter most?
 
 Dashboard: [Interest Rate Swap Lifecycle](https://datastudio.google.com/reporting/4335eff5-7537-4388-a716-982f17711080)
 Built with BigQuery, dbt and Data Studio.
