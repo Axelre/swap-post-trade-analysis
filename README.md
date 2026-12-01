@@ -1,143 +1,69 @@
-# Interest Rate Swap Lifecycle: where post-trade work happens
+# Interest rate swap lifecycle: where the post-trade work is
 
-**Dashboard:** [Interest Rate Swap Lifecycle (Data Studio)](https://datastudio.google.com/reporting/4335eff5-7537-4388-a716-982f17711080)
-**Stack:** BigQuery · dbt · Data Studio (the same marts would feed Looker in production)
+I built this as a portfolio project for a Junior Data Analyst application at OSTTRA. I wanted to answer one question with public data: which swap trades keep generating work after they are executed, and what does that say about where OSTTRA's services matter most?
 
-## The question
+Dashboard: [Interest Rate Swap Lifecycle](https://datastudio.google.com/reporting/4335eff5-7537-4388-a716-982f17711080)
+Built with BigQuery, dbt and Data Studio.
 
-> How does the lifecycle of interest rate swaps differ across product types, clearing and trading venue, and what might that mean for OSTTRA and post-trade processing?
+## What I looked at
 
-A trade does not end when it is executed. After execution it can be modified, corrected, cancelled as an error or terminated. Each of those events is work for someone in post-trade: confirming, matching, reconciling and fixing. This project uses public US swap data to find **which trades generate that work**, because that is where post-trade services create the most value.
+The data is DTCC's public CFTC reports for rates, from 31 July to 31 October 2026. That is 1,529,316 report rows. A report is not the same thing as a trade, so the first job was to separate new trades from the reports that come after them: modifications, corrections, error cancellations and terminations. Follow-up reports point back to the original trade, which let me rebuild a 30-day lifecycle for each of the 737,112 new trades executed between 31 July and 30 September.
 
-## Data
+## What I found
 
-- **Source:** DTCC Public Price Dissemination, CFTC cumulative reports, rates asset class.
-- **Scope:** new trades reported 31 Jul to 30 Sep 2026, followed for 30 days after execution. Every report from 31 Jul to 31 Oct is used, so each trade has a full 30-day window.
-- **Size:** 1,529,316 report rows, resulting in 737,112 new trades.
-- **Key idea:** every row is a *report*, not a trade. Follow-up reports (modifications, corrections, errors, terminations) point back to the original trade through `original_dissemination_identifier`. Linking them gives each trade a lifecycle.
+Most trades are quiet. 88.6% have no follow-up event at all in their first 30 days. The work sits in a small part of the market, and that part is mostly off venue.
 
-## Key findings
+Off-venue trades are 19.2% of new trades but account for 69.3% of all follow-up events. They are also corrected much more often: 19.8% of off-venue trades get a correction or error report within 30 days, against 3.1% on venue.
 
-**1. Off-venue trades create most of the follow-up work.**
-Off-venue trades are **19.2%** of new trades but generate **69.3%** of all follow-up events in the first 30 days. They are corrected (correction or error report) in **19.8%** of cases, against **3.1%** for on-venue trades.
+My first thought was that this was a product mix effect, since swaptions and uncleared trades are mostly executed off venue. So I compared trades with the same product and clearing status. The gap is still there. Cleared fixed-float swaps are corrected 2.6% of the time on venue and 13.9% off venue. For cleared OIS it is 2.6% against 18.1%. Uncleared trades are worse on both sides, and uncleared OIS executed off venue is the worst segment I found, with 37.0% corrected within 30 days.
 
-**2. The venue gap holds for the same product and clearing status.**
-Comparing like with like (corrected within 30 days, on venue → off venue):
-
-| Segment | On venue | Off venue |
-|---|---|---|
-| Fixed-Float · Cleared | 2.6% | 13.9% |
-| OIS · Cleared | 2.6% | 18.1% |
-| Fixed-Float · Uncleared | 7.3% | 23.0% |
-| OIS · Uncleared | 24.1% | 37.0% |
-
-Venue explains more than product or clearing alone.
-
-**3. Uncleared off-venue trades have the highest correction rates.** OIS uncleared off venue is corrected in 37.0% of cases.
-
-Background: **88.6%** of all new trades have no follow-up event at all within 30 days. The work is concentrated in a minority of the flow.
-
-> Error claims use the correction rate (correction + error reports). Workload claims use all follow-up events. Modifications are normal business events, not mistakes.
-
-## What this might mean for OSTTRA (hypotheses)
-
-These are hypotheses for discussion, based on market data rather than OSTTRA's own data.
-
-1. **The value of confirmation and processing services is concentrated in off-venue flow.** That is where most follow-up events and most corrections occur.
-2. **Product:** capturing bilateral, off-venue trades digitally and as early as possible should reduce corrections downstream.
-3. **Commercial:** firms that trade a lot off venue (for example swaptions, which are mostly off venue, and basis swaps) are the natural target for processing and reconciliation services.
-4. **Bundling:** uncleared off-venue trades need confirmation, reconciliation and margin processes. Offering these together fits where the work is.
-5. **On-venue cleared flow** has little correction work. The focus there is defending existing connectivity rather than growth.
-6. **Next step:** compare these patterns with OSTTRA's internal client data to quantify the value of its services.
-
-### Assumptions behind the hypotheses
-
-| Assumption | Why it matters |
-|---|---|
-| More corrections imply more demand for post-trade services | Links the data to commercial value |
-| Off-venue trades are more often captured manually | Plausible reason for the higher correction rate |
-| Uncleared trades require reconciliation and margin | Supported by regulation (EMIR risk mitigation, CFTC §23.502 portfolio reconciliation) |
-| Modifications are workload, not errors | Keeps error claims and workload claims separate |
-| US (CFTC) patterns are representative of other markets | The data only covers US-reported trades |
-| The period is representative | Only two months of new trades are analysed |
-
-## Limitations
-
-- **US-only and anonymous data:** CFTC-reported trades, with no counterparty information.
-- **Count-based measures:** notionals are capped (values ending in `+`), so the analysis counts trades and events rather than summing notionals.
-- **Unknown values:** venue is unknown for 2.4% of trades and clearing for 0.4%. Cleared status `I` means *intended to clear*.
-- **Compression is barely visible** in this data.
-- **Time window:** only trades reported 31 Jul to 30 Sep are followed, for 30 days each. 37% of follow-up events in the raw data refer to trades executed before the window and are excluded.
-- **Linking:** 4% of linked events point to another follow-up event rather than the original trade.
-- **Swaption tenor** is the option's own tenor, not the underlying swap's tenor.
-- **What a correction shows:** a correction shows that reported data was corrected, not which field changed or why.
-- **Association, not causation.**
-
-## How it is built
-
-```
-DTCC zip files ─► prepare.py ─► bq load ─► raw.rates_trades
-                                              │
-                                     dbt (BigQuery)
-                    staging ─► intermediate ─► marts ─► Data Studio
-```
-
-**ELT:**
-- **Extract:** daily cumulative files downloaded from DTCC.
-- **Load:** `ingestion/prepare.py` checks that all files have identical headers, adds the report date from the filename and builds the schema. `bq load` then loads everything into `raw.rates_trades` as strings.
-- **Transform:** dbt.
-
-**dbt models:**
-
-| Layer | Model | What it does |
-|---|---|---|
-| staging (view) | `stg_rates_trades` | Renames, casts types, cleans notionals, flags capped notionals |
-| intermediate (view) | `int_trades` | One row per new trade, with product type, clearing group, venue group and tenor |
-| intermediate (view) | `int_trade_events` | Follow-up events linked to their trade, with days after trade |
-| marts (table) | `mart_trade_lifecycle` | One row per trade with its 30-day event counts and flags |
-| marts (table) | `mart_lifecycle_by_segment` | Rates and market shares by product × clearing × venue |
-
-**Tests:**
-- **Generic tests:** `unique`, `not_null`, `accepted_values` and `relationships`.
-- **Singular tests:**
-  - no negative days after trade
-  - segment totals equal the trade count
-  - segments are unique
-
-`analyses/` contains the SQL behind each finding. Run them with `dbt show --select <name>`.
-
-## How it would update continuously
-
-Real-time is not needed: post-trade lifecycle questions are answered on a daily cycle. In production:
-
-1. **Airflow, nightly:** download the new DTCC files and load them into the raw table.
-2. **`dbt build`:** runs all models and tests. If a test fails, the dashboard is not refreshed with bad data.
-3. **The dashboard reads the marts directly,** so it always shows the latest build.
-
-At larger scale, the trade and event models would become **incremental** models that only process new report dates, partitioned by date.
-
-The fixed date window in `int_trades` would become dynamic: the latest report date minus 30 days, set as a dbt variable.
-
-## Dashboard
-
-The dashboard is built in **Data Studio** (formerly Looker Studio), reading directly from the dbt mart tables in BigQuery. In a production setup at OSTTRA, the same mart tables would feed **Looker**.
-
-Pages:
-1. **Market overview:** volume by week and venue mix by product.
-2. **Where the work is:** share of trades compared with share of follow-up events, and correction rate by venue.
-3. **Like for like:** correction rate and events per trade, on venue vs off venue, within the same product and clearing status.
-
-The charts below are generated from the same mart tables (`docs/charts.py`), so the findings stay visible even if the dashboard's data source is offline.
+When I talk about errors I only count corrections and error reports. Modifications and terminations are normal business, so they only count towards workload.
 
 ![Where the work is](docs/1_where_the_work_is.png)
 ![Corrected by venue](docs/2_corrected_by_venue.png)
 ![Like for like](docs/3_like_for_like.png)
 
-## Run it yourself
+## Why this matters for OSTTRA
+
+What follows are hypotheses. The data is anonymous US market data, not OSTTRA's own, so it shows where the work is but not who does it or which platform it runs through.
+
+The value of confirmation sits in the off-venue flow. Trades executed on a SEF and sent straight to clearing mostly arrive clean. The bilateral trades are the ones that keep changing after execution, and that is the flow OSTTRA Connect for Rates (formerly MarkitWire) is built for. If I were sizing the market for confirmation and processing, I would look at off-venue volume and its correction rate rather than total swap volume, because a fifth of the trades produce more than two thirds of the follow-up events.
+
+Corrections are a reconciliation problem. A correction report in SDR data means something that had already been reported was wrong and had to be fixed. Each one is a break that somebody found, often days later. OSTTRA already links trades confirmed in Connect to Resolve for portfolio and reporting reconciliation. The data suggests where that link is worth the most: clients with a lot of off-venue, uncleared OIS, where more than a third of trades get corrected.
+
+Uncleared trades need several services at once. They have to be reconciled with the counterparty (CFTC §23.502, EMIR) and margined under the uncleared margin rules, and they are also the segment with the highest correction rates. A client with a lot of that flow needs Connect, Resolve and Margin together, so that is where selling the combined offering makes most sense.
+
+Swaptions look like a clear target segment, since they trade mostly off venue (page 1 of the dashboard). Firms that are active in them probably carry more post-trade work per trade than firms trading vanilla swaps on SEFs.
+
+On-venue cleared flow is more about defending than growing. Corrections there are rare, so there is less pain to solve. What matters is staying connected to the venues and clearing houses.
+
+There is also a risk worth watching. If more flow moves on venue and into clearing over time, the amount of lifecycle work per trade should fall. Tracking the off-venue share month by month would be a simple early indicator for the processing business.
+
+The obvious next step would be to put OSTTRA's own client data next to this: which clients and segments already go through Connect, and how their break rates compare with the market numbers here.
+
+## What the data can't tell me
+
+It is US-reported data only, and it is anonymous, so there are no counterparties. Notionals are capped in the public reports, so I counted trades and events instead of summing notional. Venue is unknown for 2.4% of trades and clearing status for 0.4%, and cleared status `I` means "intended to clear".
+
+The window is two months of new trades. 37% of the follow-up events in the raw data belong to trades executed before the window, so they are left out. About 4% of linked events point to another follow-up report instead of the original trade. A correction tells me that something was fixed, not which field or why. Compression barely shows up in this data at all.
+
+Finally, this is association, not causation. I can't say that executing off venue causes corrections, only that the two go together. More manual trade capture is a plausible explanation, but I can't test it with this data.
+
+## How it's built
+
+The daily DTCC files are checked and prepared by `ingestion/prepare.py` and loaded into BigQuery with `bq load`. Everything after that happens in dbt. A staging model cleans and types the raw reports. Two intermediate models build one row per new trade and one row per follow-up event linked to its trade. Two marts feed the dashboard: one row per trade with its 30-day lifecycle, and a summary by product, clearing and venue.
+
+The tests cover keys, accepted values and relationships, plus a few of my own: no negative days after trade, segment totals that add up to the trade count, and unique segments. The SQL behind each finding is in `analyses/` and can be run with `dbt show --select <name>`.
+
+If this ran in production I would schedule it nightly, for example with Airflow: load the day's files, run `dbt build`, and only refresh the dashboard if the tests pass. The trade and event models would become incremental, and the fixed date window would become a dbt variable. Daily is enough here, since nobody needs lifecycle statistics in real time.
+
+The dashboard is in Data Studio because it is free. At OSTTRA the same marts would feed Looker. The charts in this README are generated from the marts by `docs/charts.py`, so they stay even if the BigQuery sandbox data expires.
+
+## Running it
 
 ```bash
 python -m venv dbt-env && source dbt-env/bin/activate
 pip install dbt-bigquery
-# set up ~/.dbt/profiles.yml (profile: swap_post_trade, BigQuery, OAuth)
+# add ~/.dbt/profiles.yml (profile: swap_post_trade, BigQuery, OAuth)
 dbt build
 ```
